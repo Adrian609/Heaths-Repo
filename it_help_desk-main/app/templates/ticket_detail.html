@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Ticket #{{ ticket.id }}</h1>
+<p><strong>Title:</strong> {{ ticket.title }}</p>
+<p><strong>Category:</strong> {{ ticket.category }}</p>
+<p><strong>Priority:</strong> {{ ticket.priority }}</p>
+<p><strong>Status:</strong> <span class="badge">{{ ticket.status }}</span></p>
+<p><strong>Owner:</strong> {{ ticket.owner.username }}</p>
+<p><strong>Created:</strong> {{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+<p><strong>Last Updated:</strong> {{ ticket.updated_at.strftime('%Y-%m-%d %H:%M') }}</p>
+<p><strong>Description:</strong></p>
+<div class="card-like">{{ ticket.description }}</div>
+
+{% if current_user and current_user.role == 'admin' %}
+<hr>
+<h2>Admin Status Update</h2>
+<form method="post" action="{{ url_for('admin.update_ticket_status', ticket_id=ticket.id) }}">
+  <label for="status">Status</label>
+  <select id="status" name="status" required>
+    <option value="Open" {% if ticket.status == 'Open' %}selected{% endif %}>Open</option>
+    <option value="In Progress" {% if ticket.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+    <option value="Resolved" {% if ticket.status == 'Resolved' %}selected{% endif %}>Resolved</option>
+  </select>
+  <button type="submit">Update Status</button>
+</form>
+{% endif %}
+
+{% if ticket.status == 'Resolved' %}
+<hr>
+<h2>Reopen Ticket</h2>
+<p class="muted">Use this if the issue came back or the original resolution did not work.</p>
+<form method="post" action="{{ url_for('main.reopen_ticket', ticket_id=ticket.id) }}">
+  <label for="reason">Reason for reopening</label>
+  <textarea id="reason" name="reason" rows="3" required></textarea>
+  <button type="submit">Reopen Ticket</button>
+</form>
+{% endif %}
+
+<hr>
+<h2>Comments / Replies</h2>
+{% if ticket.comments %}
+  {% for comment in ticket.comments %}
+    <div class="comment-box">
+      <p><strong>{{ comment.author.username }}</strong> ({{ comment.author.role }})</p>
+      <p class="muted">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+      <p>{{ comment.content }}</p>
+    </div>
+  {% endfor %}
+{% else %}
+  <p>No comments yet.</p>
+{% endif %}
+
+<h3>Add Comment</h3>
+<form method="post" action="{{ url_for('main.add_comment', ticket_id=ticket.id) }}">
+  <label for="content">Comment</label>
+  <textarea id="content" name="content" rows="4" required></textarea>
+  <button type="submit">Post Comment</button>
+</form>
+{% endblock %}
